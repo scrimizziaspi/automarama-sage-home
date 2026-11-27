@@ -56,4 +56,4 @@ On Windows x64 with Python 3.9+, `py home_ai.py setup` downloads a pinned llama.
 
 ## License and support
 
-Automarama's original software in this repository is MIT-licensed. Hardware, logos, optional software and downloaded models remain under their respective terms. Run `python3 -m unittest -v test_sage` for the portable checks. Validate connected devices on your own bench. No hosted subscription is needed. If this project helped you and you would like to contribute financially, [request a voluntary support link from Automarama](mailto:sales@automarama.com?subject=Support%20the%20Sage%20Home%20project). [Case files and build notes](https://automarama.com/builds/sage/)
+Automarama's original software in this repository is MIT-licensed. Hardware, logos, optional software and downloaded models remain under their respective terms. Run `python3 -m unittest -v test_sage` for the portable checks. Validate connected devices on your own bench. No hosted subscription is needed. For help or to report a build issue, visit [Automarama support](https://automarama.com/support/). [Case files and build notes](https://automarama.com/builds/sage/)
