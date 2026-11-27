@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "automarama-sage-home"
+version = "0.1.0"
+description = "Local-first desk assistant for Raspberry Pi OS and Linux"
+readme = "README.md"
+requires-python = ">=3.9"
+license = {text = "MIT"}
+authors = [{name = "Automarama LLC"}]
+
+[project.scripts]
+sage-home = "sage:cli"
+
+[tool.setuptools]
+py-modules = ["sage"]

@@ -1,0 +1,20 @@
+name: Linux checks
+on: [push, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Check local functions, package and status page
+        run: |
+          python3 -m unittest -v test_sage
+          python3 -m py_compile sage.py stereo.py home_ai.py
+          python3 -m venv /tmp/sage-env
+          /tmp/sage-env/bin/pip install .
+          /tmp/sage-env/bin/sage-home --help
+          /tmp/sage-env/bin/sage-home status > /tmp/sage-status.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid"' EXIT
+          curl --retry 10 --retry-delay 1 --retry-connrefused --fail http://127.0.0.1:8765/status | grep -q 'Sage online'

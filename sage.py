@@ -198,12 +198,24 @@ def voice():
     with tempfile.TemporaryDirectory() as temp:
         wav=Path(temp)/"turn.wav"
         subprocess.run(["arecord","-q","-d","6","-r","16000","-c","1","-f","S16_LE","-t","wav",str(wav)],check=True)
-        with wave.open(str(wav),"rb") as stream:recog.AcceptWaveform(stream.readframes(stream.getnframes()))
-    utterance=json.loads(recog.FinalResult()).get("text","").strip()
+        phrases=[]
+        with wave.open(str(wav),"rb") as stream:
+            for chunk in iter(lambda:stream.readframes(4000),b""):
+                if recog.AcceptWaveform(chunk):
+                    phrases.append(json.loads(recog.Result()).get("text",""))
+        phrases.append(json.loads(recog.FinalResult()).get("text",""))
+    utterance=" ".join(phrases).strip()
     if not utterance:
         return "No speech recognized."
     print("Heard: "+utterance,flush=True)
-    answer=ask(utterance)
+    match=re.fullmatch(r"(?:find|look for) (.+) in my library",utterance,re.I)
+    device=re.fullmatch(r"turn (on|off) (?:the )?(.+?) light",utterance,re.I)
+    if match:
+        answer=", ".join(documents(match[1])[:5]) or "No matches in your library."
+    elif device:
+        answer=light("light."+device[2].lower().replace(" ","_"),device[1].lower())
+    else:
+        answer=ask(utterance)
     subprocess.run(["espeak-ng","--stdin"],input=answer,text=True,check=True)
     return answer
 
@@ -229,7 +241,7 @@ def main(argv=None):
     return serve(a.bind,a.port)
 
 
-if __name__=="__main__":
+def cli():
     try:
         result=main()
         if result:print(result)
@@ -237,3 +249,7 @@ if __name__=="__main__":
         pass
     except (OSError,RuntimeError,ValueError,KeyError,subprocess.SubprocessError) as exc:
         sys.exit(str(exc))
+
+
+if __name__=="__main__":
+    cli()

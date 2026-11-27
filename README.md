@@ -4,6 +4,8 @@ A free, local-first desk assistant from Automarama. Use a Raspberry Pi 5 running
 
 ## First five minutes
 
+Download the ZIP and run the commands below from the extracted folder. For an installed Linux command, use `python3 -m venv ~/.venvs/sage-home`, then `~/.venvs/sage-home/bin/pip install .`. Use `~/.venvs/sage-home/bin/sage-home` in place of `python3 sage.py`.
+
 Download and extract the source ZIP. From the extracted folder run `python3 sage.py --help`. The core commands use the Python standard library. For example:
 
 ```sh
