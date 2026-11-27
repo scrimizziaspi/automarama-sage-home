@@ -26,6 +26,8 @@ For push-to-talk on a Pi with a USB microphone and speaker, install `alsa-utils`
 
 ## What the tools do
 
+Run `python3 sage.py chat` for a conversation. Try “find filters in my library”, “turn on the desk light”, “print workbench.txt on Desk”, “search the web for a round LCD” or “shop for Waveshare 19192”. The most recent five conversational turns stay in memory until you exit. The voice command supports the same phrases. For live web results in the terminal, set SAGE_SEARCH_URL to your own [SearXNG](https://docs.searxng.org/dev/search_api.html) instance with JSON results enabled. Without that optional service, general search opens the browser.
+
 | Command | Behavior |
 |---|---|
 | `find filter` | Search names of PDF, EPUB, Markdown and text documents in SAGE_LIBRARY plus the first 128,000 characters of text/Markdown files. |
@@ -38,6 +40,8 @@ For push-to-talk on a Pi with a USB microphone and speaker, install `alsa-utils`
 Prefix each command with `python3 sage.py`. Device operations are explicit commands. Model replies are text and cannot issue commands on their own. Only web, wiki and shop send search text to external sites. For Home Assistant set SAGE_HA_URL to its HTTPS address or local loopback HTTP, SAGE_LIGHTS to a comma-separated list of approved light entity IDs and SAGE_HA_TOKEN to a local user's long-lived token. Keep the token in your own environment. Do not include it in the source tree. [Home Assistant REST documentation](https://developers.home-assistant.io/docs/api/rest/)
 
 ## Binocular camera bench project
+
+For a bare 240 × 240 round LCD there is also a local gear-face renderer. Install Pillow (`python3-pil` on Raspberry Pi OS) and run `python3 dial.py --preview gear.png` to see the design. If your installed display driver exposes the LCD as a secondary 240 × 240 RGB565 framebuffer, use `python3 dial.py --framebuffer /dev/fb1`. It checks the device format, shows the gear and its reported host temperature, and refreshes every 30 seconds. Use the display manufacturer's wiring and driver for your Pi OS version. Physical panel support is still awaiting a bench run.
 
 Fit two matching camera boards on parallel mounts. The lens looks out through a round pupil. Run two independent ribbons to CAM/DISP0 and CAM/DISP1 on a Pi 5. The SPI forehead display keeps both MIPI ports available. For standard camera boards use 15-to-22-pin camera cables. Attach the ribbons with power disconnected. [Raspberry Pi camera instructions](https://www.raspberrypi.com/documentation/accessories/camera-software.html)
 

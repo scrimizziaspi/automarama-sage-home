@@ -36,4 +36,12 @@ class TestSage(unittest.TestCase):
             self.assertEqual(sage.ask("Hello"),"Ready")
             self.assertTrue(client.call_args.args[0].startswith("http://127.0.0.1:"))
 
+    def test_chat_dispatch_and_memory(self):
+        history=[]
+        with patch.object(sage,"ask",return_value="Ready"),patch.object(sage,"light",return_value="on") as lamp:
+            self.assertEqual(sage.reply("turn on the desk light",history),"on")
+            lamp.assert_called_once_with("light.desk","on")
+            for n in range(10):sage.reply("Hello",history)
+            self.assertEqual(len(history),10)
+
 if __name__=="__main__":unittest.main()

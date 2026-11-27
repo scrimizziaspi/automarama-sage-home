@@ -32,11 +32,11 @@ def request_json(url, data=None, token=None):
         return json.load(res)
 
 
-def ask(question):
+def ask(question, history=()):
     response = request_json("http://127.0.0.1:11434/api/chat", {
         "model": os.getenv("SAGE_MODEL", "smollm2:360m"), "stream": False,
-        "messages": [{"role": "system", "content": "You are Sage, a local desk assistant. Reply briefly. You cannot operate devices through chat."},
-                     {"role": "user", "content": question}]})
+        "messages": [{"role": "system", "content": "You are Sage, a local desk assistant. Reply briefly. Never claim to have taken an action."},
+                     *history, {"role": "user", "content": question}]})
     return response["message"]["content"]
 
 
@@ -115,6 +115,52 @@ def wiki(text):
     data=request_json("https://en.wikipedia.org/w/api.php?"+urlencode({
         "action":"opensearch","format":"json","search":text,"limit":5,"namespace":0}))
     return "\n".join(a+" — "+u for a,u in zip(data[1],data[3])) or "No matching articles."
+
+
+def research(text):
+    base=os.getenv("SAGE_SEARCH_URL","").rstrip("/")
+    if not base:
+        return search(text)
+    target=urlsplit(base)
+    if target.scheme!="https" and not (target.scheme=="http" and target.hostname in {"127.0.0.1","localhost","::1"}):
+        raise ValueError("Use HTTPS or a local loopback SearXNG address.")
+    results=request_json(base+"/search?"+urlencode({"q":text,"format":"json"}))
+    links=[str(item["title"])+" — "+item["url"] for item in results.get("results",[])[:5]
+           if urlsplit(item.get("url","")).scheme in {"http","https"}]
+    return "\n".join(links) or "No results."
+
+
+def reply(text,history):
+    query=re.fullmatch(r"(?:find|look for) (.+) in my library",text,re.I)
+    device=re.fullmatch(r"turn (on|off) (?:the )?(.+?) light",text,re.I)
+    browse=re.fullmatch(r"(search the web for|shop for|look up) (.+)",text,re.I)
+    doc=re.fullmatch(r"print (.+) on ([\w.-]+)",text,re.I)
+    if query:return ", ".join(documents(query[1])[:5]) or "No matches in your library."
+    if device:return light("light."+device[2].lower().replace(" ","_"),device[1].lower())
+    if doc:
+        print_document(doc[1],doc[2])
+        return "Print request reviewed."
+    if browse:
+        action=browse[1].lower()
+        if action=="shop for":return search(browse[2],True)
+        if action=="look up":return wiki(browse[2])
+        return research(browse[2])
+    answer=ask(text,history[-10:])
+    history.extend([{"role":"user","content":text},{"role":"assistant","content":answer}])
+    del history[:-10]
+    return answer
+
+
+def chat():
+    print("Sage Home · /exit to leave. Try 'find filters in my library' or 'search the web for a round LCD'.")
+    history=[]
+    while True:
+        try:text=input("You > ").strip()
+        except EOFError:return
+        if text in {"/exit","/quit"}:return
+        if text:
+            try:print("Sage >",reply(text,history))
+            except (OSError,ValueError,RuntimeError,subprocess.SubprocessError) as exc:print(str(exc))
 
 
 def capture(directory):
@@ -208,14 +254,7 @@ def voice():
     if not utterance:
         return "No speech recognized."
     print("Heard: "+utterance,flush=True)
-    match=re.fullmatch(r"(?:find|look for) (.+) in my library",utterance,re.I)
-    device=re.fullmatch(r"turn (on|off) (?:the )?(.+?) light",utterance,re.I)
-    if match:
-        answer=", ".join(documents(match[1])[:5]) or "No matches in your library."
-    elif device:
-        answer=light("light."+device[2].lower().replace(" ","_"),device[1].lower())
-    else:
-        answer=ask(utterance)
+    answer=reply(utterance,[])
     subprocess.run(["espeak-ng","--stdin"],input=answer,text=True,check=True)
     return answer
 
@@ -225,6 +264,7 @@ def main(argv=None):
     for name in ("ask","find","web","wiki","shop"):
         cmd.add_parser(name).add_argument("query",nargs="+")
     cmd.add_parser("voice")
+    cmd.add_parser("chat")
     pr=cmd.add_parser("print");pr.add_argument("document");pr.add_argument("--printer",required=True)
     ha=cmd.add_parser("light");ha.add_argument("entity");ha.add_argument("state",choices=["state","on","off"])
     cp=cmd.add_parser("capture");cp.add_argument("folder")
@@ -232,8 +272,10 @@ def main(argv=None):
     a=p.parse_args(argv);q=" ".join(getattr(a,"query",[]))
     if a.action=="ask":return ask(q)
     if a.action=="voice":return voice()
+    if a.action=="chat":return chat()
     if a.action=="find":return "\n".join(documents(q)) or "No matches."
-    if a.action=="web" or a.action=="shop":return search(q,a.action=="shop")
+    if a.action=="web":return research(q)
+    if a.action=="shop":return search(q,True)
     if a.action=="wiki":return wiki(q)
     if a.action=="print":return print_document(a.document,a.printer)
     if a.action=="light":return light(a.entity,a.state)
